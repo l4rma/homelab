@@ -1,9 +1,12 @@
 ---
-status: accepted
+status: superseded by [0017](0017-renovate-from-github-actions.md)
 date: 2026-11-15
 ---
 
 # Renovate for dependency updates
+
+> Renovate is still used. Only how it runs changed: since [ADR 0017](0017-renovate-from-github-actions.md)
+> it runs from GitHub Actions as our own GitHub App, not as the hosted Mend app.
 
 ## Context
 

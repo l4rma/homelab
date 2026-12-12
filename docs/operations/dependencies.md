@@ -2,9 +2,26 @@
 
 [Renovate](https://docs.renovatebot.com/) watches every version pinned in this repository and
 opens a pull request when a newer one is out. The configuration is
-[`.github/renovate.json5`](../../.github/renovate.json5). It runs as the
-[Mend Renovate GitHub App](https://github.com/apps/renovate) (free, hosted by Mend), and
-nothing runs in the homelab.
+[`.github/renovate.json5`](../../.github/renovate.json5). It runs in GitHub Actions
+([`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml)) and logs in as our
+own GitHub App, `larma-homelab-renovate`, so its pull requests and commits show up as
+`larma-homelab-renovate[bot]`. Nothing runs in the homelab.
+
+## How it runs
+
+- **Every morning** at about 05:17 Oslo time (04:17 UTC). Pull requests are only opened in
+  the Monday window (below); on the other days a run only updates the Dependency Dashboard.
+- **When a box in the Dependency Dashboard is ticked**: the edit starts a run within a few
+  minutes. Renovate's own edits to the dashboard do not.
+- **By hand**: Actions → renovate → Run workflow. Also the way to test a change to
+  `renovate.json5` after the merge.
+- **Logs**: each run in the Actions tab. Look for `ERROR` and `WARN` lines.
+- **Version**: `renovate-version` in the workflow pins Renovate's image, and Renovate updates
+  it (in the "CI tools" group).
+
+The app, its permissions and the secret are described in
+[github.md](../development/github.md#renovates-github-app). Why it runs this way and not as
+the hosted Mend app: [ADR 0017](../decisions/0017-renovate-from-github-actions.md).
 
 ## What it watches
 
@@ -28,7 +45,7 @@ Not in Git, so not seen by Renovate: Proxmox, TrueNAS, the node OS, Kubernetes i
 - **Dependency Dashboard:** an issue named "Dependency Dashboard" (in the Issues tab, made and
   kept up to date by Renovate) lists every dependency, what is waiting, and what needs
   approval. The waiting updates have checkboxes: click one, and Renovate opens that pull
-  request on its next run, without waiting for the schedule or the approval.
+  request within a few minutes, without waiting for the schedule or the approval.
 - **Monday mornings:** pull requests are opened between 00:00 and 10:00 on Monday (Oslo
   time). Fixes for vulnerabilities that GitHub reports (Dependabot alerts, here mostly for
   actions) skip the schedule and are opened at once.
@@ -60,3 +77,4 @@ A pull request that is not wanted yet: close it, and Renovate will not open it a
 version. Put a note on why in the pull request.
 
 Why Renovate, and what else was considered: [ADR 0008](../decisions/0008-renovate-for-dependency-updates.md).
+Why it runs from GitHub Actions: [ADR 0017](../decisions/0017-renovate-from-github-actions.md).
