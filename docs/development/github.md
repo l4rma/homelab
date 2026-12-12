@@ -170,8 +170,10 @@ cannot read it. To make it again:
 
 1. Settings → Developer settings → GitHub Apps → New GitHub App. Name
    `larma-homelab-renovate`, homepage `https://github.com/l4rma/homelab`, Webhook off.
-   Repository permissions: Contents, Pull requests, Issues and Workflows "Read and write"
-   (Workflows to update the pinned actions); Checks, Commit statuses and Dependabot alerts
+   Repository permissions: Contents, Pull requests, Issues, Workflows and Commit statuses
+   "Read and write" (Workflows to update the pinned actions; Commit statuses for the
+   `renovate/stability-days` status Renovate sets on its branches, without it every run
+   aborts with "Repository has changed during renovation"); Checks and Dependabot alerts
    "Read" (the alerts let Renovate open fixes for vulnerabilities at once); Metadata "Read".
    Nothing else. "Only on this account".
 2. Note the Client ID, and generate a private key (a `.pem` file is downloaded).

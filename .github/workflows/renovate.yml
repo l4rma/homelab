@@ -44,7 +44,8 @@ jobs:
           permission-issues: write
           permission-workflows: write
           permission-checks: read
-          permission-statuses: read
+          # Renovate sets a commit status on its branches (renovate/stability-days).
+          permission-statuses: write
           permission-vulnerability-alerts: read
       - name: Renovate
         uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
