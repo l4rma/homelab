@@ -59,6 +59,11 @@ Not in Git, so not seen by Renovate: Proxmox, TrueNAS, the node OS, Kubernetes i
 - **Labels:** `dependencies` on every pull request, `area/*` from the path labeler, and
   `manual-step` on stateful apps (Immich, Nextcloud, their Postgres, CloudNativePG,
   Jellyfin, Home Assistant): back up or snapshot before merging.
+- **At most 10 open at once:** the Monday run opens everything that is waiting, up to 10
+  open Renovate pull requests in all (Renovate's default). The rest show up in the dashboard
+  and are opened on a later run, as open ones are merged or closed. Renovate's default of 2
+  new pull requests an hour is turned off (`prHourlyLimit: 0`), because with one run a day it
+  would mean 2 a week.
 - **No automerge.** Merging to `main` deploys to the cluster, so a human merges every update.
 
 ## Reviewing a Renovate pull request
