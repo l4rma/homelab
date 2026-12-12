@@ -82,6 +82,7 @@ not run.
 |---|---|
 | `docs.yml` | Builds the docs website with Hugo on pull requests that change `docs/` or `hugo/`, and publishes it to GitHub Pages from `main` ([hugo/README.md](../../hugo/README.md), [ADR 0015](../decisions/0015-hugo-for-the-docs-website.md)) |
 | `labels.yml` | Syncs labels from `.github/labels.yml` (dry run on pull requests) |
+| `renovate.yml` | Runs Renovate every morning, by hand, and when a box in the Dependency Dashboard is ticked ([dependencies.md](../operations/dependencies.md), [Renovate's GitHub App](#renovates-github-app)) |
 | `pr-labeler.yml` | Adds `area/*` labels to pull requests. Uses `pull_request`, not `pull_request_target`, so code from forks never runs with write access |
 | `lint.yml` | The required checks: `pre-commit` and `kubernetes` (below) |
 | `scorecard.yml` | [OpenSSF Scorecard](https://scorecard.dev/) grades the repository's security practices (branch protection, pinned actions, token permissions, ...) weekly and after each merge. Results under Security → Code scanning and in the README badge. Some checks cannot pass in a one-person repository (Code-Review, Contributors, Fuzzing) |
@@ -158,6 +159,33 @@ bot. To make it again:
    `aws ssm put-parameter --region eu-west-1 --type SecureString --name /homelab/flux-system/github-app-private-key --value file://<file>.pem`
 5. Put the two IDs in `kubernetes/infrastructure/flux-notifications/externalsecret.yaml`.
 
+## Renovate's GitHub App
+
+The `renovate` workflow logs in as a GitHub App made for it, `larma-homelab-renovate`, and
+gets a token from it that lasts an hour. Not the workflow's own `GITHUB_TOKEN`: pull requests
+made with it do not start other workflows, so the required checks would never run
+([ADR 0017](../decisions/0017-renovate-from-github-actions.md)). The app's key is a secret in
+the `renovate` environment, which only jobs on `main` can use, so a workflow on another branch
+cannot read it. To make it again:
+
+1. Settings → Developer settings → GitHub Apps → New GitHub App. Name
+   `larma-homelab-renovate`, homepage `https://github.com/l4rma/homelab`, Webhook off.
+   Repository permissions: Contents, Pull requests, Issues and Workflows "Read and write"
+   (Workflows to update the pinned actions); Checks, Commit statuses and Dependabot alerts
+   "Read" (the alerts let Renovate open fixes for vulnerabilities at once); Metadata "Read".
+   Nothing else. "Only on this account".
+2. Note the Client ID, and generate a private key (a `.pem` file is downloaded).
+3. Install App → Only select repositories → `homelab`.
+4. Repository Settings → Environments → New environment `renovate`. Deployment branches:
+   selected branches, `main`. Add the variable `RENOVATE_APP_CLIENT_ID` (the Client ID) and
+   the secret `RENOVATE_APP_PRIVATE_KEY` (the whole `.pem` file), then delete the file.
+5. The commit author in the workflow (`RENOVATE_GIT_AUTHOR`) has the bot's user ID:
+   `gh api 'users/larma-homelab-renovate%5Bbot%5D' --jq .id`. Update it if the app is made
+   again.
+
+To rotate the key: generate a new one in the app settings, replace the secret, and delete the
+old key.
+
 ## Settings (by hand)
 
 | Where | Setting |
@@ -167,4 +195,5 @@ bot. To make it again:
 | Actions → General | "Require actions to be pinned to a full-length commit SHA" on |
 | About (on the repo page) | Description, no topics |
 | Advanced Security | Private vulnerability reporting, dependency graph, Dependabot alerts, secret scanning and push protection on. CodeQL default setup. Dependabot security updates off: Renovate reads the alerts and opens those pull requests |
-| GitHub Apps | [Mend Renovate](https://github.com/apps/renovate), only for this repository ([dependencies.md](../operations/dependencies.md)). `larma-homelab-flux`, own app, commit statuses only ([Deployment status](#deployment-status)) |
+| GitHub Apps | Own apps, only on this repository: `larma-homelab-renovate` ([Renovate's GitHub App](#renovates-github-app)) and `larma-homelab-flux`, commit statuses only ([Deployment status](#deployment-status)) |
+| Environments | `renovate`, deployment branches `main` only, with the Renovate app's Client ID and private key ([Renovate's GitHub App](#renovates-github-app)) |

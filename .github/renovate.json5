@@ -1,14 +1,17 @@
 // Renovate: opens pull requests when a dependency in this repository has a new version.
-// Runs as the Mend Renovate GitHub App. How it works and why: docs/operations/dependencies.md
+// Runs from .github/workflows/renovate.yml as the larma-homelab-renovate GitHub App.
+// How it works and why: docs/operations/dependencies.md
 // Options: https://docs.renovatebot.com/configuration-options/
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['config:recommended'],
   timezone: 'Europe/Oslo',
   // Pull requests are opened on Monday morning, ready for the week. The Dependency Dashboard
-  // issue lists everything. The window is long because the hosted app runs about every 4 hours.
+  // issue lists everything. The workflow runs every morning, so it always hits the window.
   schedule: ['* 0-9 * * 1'],
-  dependencyDashboard: true,
+  dependencyDashboard: {
+    enabled: true,
+  },
   labels: ['dependencies'],
   // Never merges by itself: main is what Flux rolls out to the cluster.
   automerge: false,

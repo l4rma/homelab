@@ -13,8 +13,8 @@ Renovate updates everything that is pinned in Git. It opens pull requests on Mon
 for versions that have been out for 14 days, and never merges by itself. The full behaviour
 is in [dependencies.md](dependencies.md).
 
-- **Logs and settings:** [developer.mend.io](https://developer.mend.io/), under
-  `l4rma/homelab`.
+- **Logs:** the [renovate workflow](https://github.com/l4rma/homelab/actions/workflows/renovate.yml)
+  in the Actions tab. Settings are in `.github/renovate.json5`.
 - **What it covers:** Helm charts and images under `kubernetes/`, Flux itself, GitHub
   Actions, pre-commit hooks, Hugo and the docs theme.
 - **What it needs to take over a version:** the exact version written in a file it reads,
