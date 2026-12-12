@@ -15,6 +15,10 @@
   labels: ['dependencies'],
   // Never merges by itself: main is what Flux rolls out to the cluster.
   automerge: false,
+  // Renovate opens at most 2 pull requests an hour by default. It runs once a day, so the
+  // Monday run would open only 2 a week. No hourly limit, but still at most 10 open at once
+  // (Renovate's default prConcurrentLimit), so the list stays short enough to review.
+  prHourlyLimit: 0,
   // Wait 14 days after a release. Most broken or hijacked releases are found and pulled
   // within days. Releases without a timestamp (some registries) are not held back.
   minimumReleaseAge: '14 days',
