@@ -1,0 +1,10 @@
+# Shared by the <app>-backup CronJobs that copy a local-path volume to the NAS
+# (docs/operations/backups.md). An app's kustomization.yaml adds it under `components:`,
+# which puts the script in a ConfigMap in that namespace. The CronJob itself is in the app's
+# folder, because it differs per app (volume, user, node, schedule).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: local-path-backup-script
+    files:
+      - backup.sh

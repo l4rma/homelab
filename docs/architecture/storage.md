@@ -39,7 +39,7 @@ Firelink
     └── backups
         ├── restic        Laptop backups (restic repositories, one per user, encrypted), see docs/operations/backups.md
         ├── control-plane etcd snapshots and /etc/kubernetes/pki copies (root only, NFS for lenovo1 only)
-        ├── k8s           Copies of Kubernetes app data (planned)
+        ├── k8s           Nightly copies of local-path volumes, one folder per app (<app>-backup CronJobs)
         ├── proxmox       Old vzdump target, unused since vzdump was dropped (NFS share still on)
         └── truenas       TrueNAS config with the secret seed, daily cron job on TrueNAS (root only)
 ```

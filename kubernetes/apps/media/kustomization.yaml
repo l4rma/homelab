@@ -9,6 +9,7 @@ resources:
   - jellyfin-deployment.yaml
   - jellyfin-service.yaml
   - jellyfin-httproute.yaml
+  - jellyfin-backup-cronjob.yaml
   - qbittorrent-deployment.yaml
   - qbittorrent-service.yaml
   - qbittorrent-httproute.yaml
@@ -24,3 +25,6 @@ resources:
   - audiobookshelf-deployment.yaml
   - audiobookshelf-service.yaml
   - audiobookshelf-httproute.yaml
+components:
+  # The script for the <app>-backup CronJobs
+  - ../../components/local-path-backup

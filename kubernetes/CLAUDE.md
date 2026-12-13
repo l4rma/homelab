@@ -137,7 +137,8 @@ kube-prometheus-stack values, and Nextcloud's from its chart (with the `.well-kn
 - **media**: the media stack, moved here from the old docker LXC (102, removed in November
   2026). NFS PV for all of `DukesArchives`; Jellyfin sees only `movies/` and `series/`. **jellyfin** runs on lenovo2 with Quick Sync, config on `local-path` with
   an init container that waits for `/config/.restored`, and the media writable (subtitles) at its old
-  paths (`/data/movies`, `/data/tvshows`), because item IDs come from the paths.
+  paths (`/data/movies`, `/data/tvshows`), because item IDs come from the paths. The CronJob
+  `jellyfin-backup` copies its config volume to the NAS every night (see below).
   **qbittorrent** runs on pi5 with gluetun as a native sidecar (NordVPN, credentials from SSM).
   gluetun's firewall is the kill switch and DNS goes through it, so the pod cannot resolve
   cluster names. Only qbittorrent is behind the VPN. Its UI settings are not in Git: network
@@ -174,6 +175,17 @@ kube-prometheus-stack values, and Nextcloud's from its chart (with the `.well-kn
   - `192.168.10.4:30077` (TrueNAS app): omada (HTTPS backend, `insecureSkipVerify`)
   - `192.168.10.3:8006`: proxmox web UI and API (HTTPS backend, `insecureSkipVerify`)
   - `192.168.10.4:443`: truenas web UI and API (HTTPS backend, `insecureSkipVerify`)
+
+### Components (`components/`)
+
+Kustomize `Component`s, added by apps under `components:`. Not synced on their own (no
+Kustomization points at this folder).
+
+- **local-path-backup**: `backup.sh` in a ConfigMap (`local-path-backup-script`, with a hash
+  suffix that kustomize rewrites in the CronJob). Used by the `<app>-backup` CronJobs, which
+  copy a `local-path` volume to `Catacombs/backups/k8s/<app>` (inline NFS volume, not a PV),
+  14 days kept, SQLite through `sqlite3 .backup`. Image `docker.io/keinos/sqlite3` (Alpine,
+  busybox). How to add an app: `docs/operations/backups.md`.
 
 ## Working rules
 
