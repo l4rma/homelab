@@ -175,7 +175,7 @@ keeps 14 days ([ADR 0018](../decisions/0018-local-path-backups-with-cronjobs.md)
 
 | App | CronJob | Volume | Time | Skipped |
 |---|---|---|---|---|
-| Jellyfin | `media/jellyfin-backup` | `jellyfin-config-pvc` (lenovo2) | 04:00 | `cache`, `log`, `data/transcodes` |
+| Jellyfin | `media/jellyfin-backup` | `jellyfin-config-pvc` (lenovo2) | 04:00 | `cache`, `log`, `data/transcodes`, `data/metadata` |
 
 All of them run the same script, `kubernetes/components/local-path-backup/backup.sh`, which an
 app's `kustomization.yaml` adds under `components:`. It:
@@ -185,8 +185,8 @@ app's `kustomization.yaml` adds under `components:`. It:
    of a database that is being written can be corrupt);
 2. checks each copy with `PRAGMA integrity_check`, and fails the job if one is not `ok`;
 3. copies all other files as they are, without the paths in `EXCLUDE`;
-4. packs everything into one `tar.gz` (written under a temporary name, then renamed), and
-   deletes copies older than 14 days.
+4. packs everything into one `tar.gz` (written under a temporary name, then renamed, mode
+   `600`: the copies hold password hashes and API keys), and deletes copies older than 14 days.
 
 The job runs as the app's user, on the volume's node (local-path's node affinity puts it
 there; ReadWriteOnce allows two pods on the same node). The NFS share
@@ -243,8 +243,10 @@ database as one consistent file.
 
 4. Start it again: `flux resume kustomization apps` (Flux sets the replicas back to 1).
 
-The excluded folders (`cache`, `log`, `data/transcodes`) are rebuilt by Jellyfin. The
-archive includes `.restored`, so Jellyfin's restore guard lets it start.
+The excluded folders are rebuilt by Jellyfin: `cache`, `log` and `data/transcodes` by
+themselves, and the posters and backdrops in `data/metadata` by a library scan (Dashboard,
+Libraries, Scan All Libraries; it takes hours). Images picked by hand are lost. The archive
+includes `.restored`, so Jellyfin's restore guard lets it start.
 
 ## Laptops (restic)
 

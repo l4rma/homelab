@@ -42,15 +42,18 @@ spec:
                 - name: APP
                   value: jellyfin
                 # cache: an emptyDir in Jellyfin's pod, but the volume may still hold an old one
-                # underneath. log and transcodes: not needed to restore.
+                # underneath. log and transcodes: not needed to restore. data/metadata: posters
+                # and backdrops, most of the 1.9 GB a copy was with them. A library scan
+                # downloads them again.
                 - name: EXCLUDE
-                  value: cache log data/transcodes
+                  value: cache log data/transcodes data/metadata
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
                 capabilities:
                   drop: ["ALL"]
-              # Estimated, not measured: review after the first runs. No CPU limit.
+              # Measured on the first run (December 2026): the script itself ~3Mi, the rest of
+              # the 213Mi working set is file cache, which the kernel frees at the limit. No CPU limit.
               resources:
                 requests:
                   cpu: 100m
