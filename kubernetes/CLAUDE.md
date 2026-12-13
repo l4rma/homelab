@@ -147,6 +147,7 @@ kube-prometheus-stack values, and Nextcloud's from its chart (with the `.well-kn
   it) and save paths under `/data/downloads`.
   **radarr**, **sonarr** and **prowlarr** run on pi5 outside the VPN, config on `local-path`.
   radarr and sonarr mount the whole volume at `/data`, so imports can be hardlinks.
+  `sonarr-backup`, `radarr-backup` and `prowlarr-backup` copy their config volumes to the NAS every night.
   **audiobookshelf** runs on pi5 on `audiobooks.magelssen.io`, as UID/GID 3000 on port 13378
   (the image has no PUID/PGID). Config and metadata on `local-path`, and only the
   `audiobooks/` folder of the volume, at `/audiobooks`. Libraries and users are set up in its

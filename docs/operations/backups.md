@@ -176,6 +176,9 @@ keeps 14 days ([ADR 0018](../decisions/0018-local-path-backups-with-cronjobs.md)
 | App | CronJob | Volume | Time | Skipped |
 |---|---|---|---|---|
 | Jellyfin | `media/jellyfin-backup` | `jellyfin-config-pvc` (lenovo2) | 04:00 | `cache`, `log`, `data/transcodes`, `data/metadata` |
+| Sonarr | `media/sonarr-backup` | `sonarr-config-pvc` (pi5) | 04:10 | `logs`, `Backups`, `MediaCover` |
+| Radarr | `media/radarr-backup` | `radarr-config-pvc` (pi5) | 04:20 | `logs`, `Backups`, `MediaCover` |
+| Prowlarr | `media/prowlarr-backup` | `prowlarr-config-pvc` (pi5) | 04:30 | `logs`, `Backups` |
 
 All of them run the same script, `kubernetes/components/local-path-backup/backup.sh`, which an
 app's `kustomization.yaml` adds under `components:`. It:
@@ -324,8 +327,7 @@ A new or reinstalled laptop needs only the two passwords and the repository URL.
 
 ## Not backed up yet
 
-- **The other `local-path` volumes**: radarr, sonarr, prowlarr, qBittorrent, audiobookshelf,
-  homarr and Grafana. They get an `<app>-backup` CronJob one by one, like Jellyfin
+- **The other `local-path` volumes**: qBittorrent, audiobookshelf, homarr and Grafana. They get an `<app>-backup` CronJob one by one, like Jellyfin
   ([App data on local-path](#app-data-on-local-path)).
 - **Actual Budget** (`/data` on `local-path` on pi5): the server password and the budgets.
   Every device that has a budget open keeps a full copy and syncs it back, and a budget can

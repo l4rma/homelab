@@ -16,12 +16,15 @@ resources:
   - radarr-deployment.yaml
   - radarr-service.yaml
   - radarr-httproute.yaml
+  - radarr-backup-cronjob.yaml
   - sonarr-deployment.yaml
   - sonarr-service.yaml
   - sonarr-httproute.yaml
+  - sonarr-backup-cronjob.yaml
   - prowlarr-deployment.yaml
   - prowlarr-service.yaml
   - prowlarr-httproute.yaml
+  - prowlarr-backup-cronjob.yaml
   - audiobookshelf-deployment.yaml
   - audiobookshelf-service.yaml
   - audiobookshelf-httproute.yaml
