@@ -3,8 +3,8 @@ name: renovate
 # Runs Renovate (.github/renovate.json5) as the larma-homelab-renovate GitHub App.
 # How it works and why: docs/operations/dependencies.md, ADR 0017.
 on:
-  # Every day, so the Monday window in renovate.json5 is never missed. On the other days a
-  # run only updates the Dependency Dashboard.
+  # Every day, so the Monday and Thursday windows in renovate.json5 are never missed. On the
+  # other days a run only updates the Dependency Dashboard.
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
