@@ -179,6 +179,9 @@ keeps 14 days ([ADR 0018](../decisions/0018-local-path-backups-with-cronjobs.md)
 | Sonarr | `media/sonarr-backup` | `sonarr-config-pvc` (pi5) | 04:10 | `logs`, `Backups`, `MediaCover` |
 | Radarr | `media/radarr-backup` | `radarr-config-pvc` (pi5) | 04:20 | `logs`, `Backups`, `MediaCover` |
 | Prowlarr | `media/prowlarr-backup` | `prowlarr-config-pvc` (pi5) | 04:30 | `logs`, `Backups` |
+| qBittorrent | `media/qbittorrent-backup` | `qbittorrent-config-pvc` (pi5) | 04:40 | `qBittorrent/logs` |
+| Audiobookshelf | `media/audiobookshelf-backup` | `audiobookshelf-config-pvc` and `-metadata-pvc` (pi5), as `config/` and `metadata/` in one archive | 04:50 | `metadata/cache`, `logs`, `streams`, `backups` |
+| Homarr | `homarr/homarr-backup` | `homarr-appdata-pvc` (pi5) | 05:00 | Nothing |
 
 All of them run the same script, `kubernetes/components/local-path-backup/backup.sh`, which an
 app's `kustomization.yaml` adds under `components:`. It:
@@ -245,6 +248,9 @@ database as one consistent file.
    ```
 
 4. Start it again: `flux resume kustomization apps` (Flux sets the replicas back to 1).
+
+For Audiobookshelf, the archive has `config/` and `metadata/`: unpack each into its own
+volume's folder (two PVs, both on pi5).
 
 The excluded folders are rebuilt by Jellyfin: `cache`, `log` and `data/transcodes` by
 themselves, and the posters and backdrops in `data/metadata` by a library scan (Dashboard,
@@ -324,10 +330,16 @@ A new or reinstalled laptop needs only the two passwords and the repository URL.
 - Proxmox VMs and LXCs (decided 2026-11-04). They are small and can be rebuilt.
 - `DukesArchives` beyond the weekly snapshot, for now: 4 TiB does not fit twice on the pool.
   The media is wanted, so revisit it with offsite backups (phase 16).
+- Grafana's volume (`grafana.db` on `local-path`): only what is made in the UI. Dashboards and
+  data sources that matter go in Git as ConfigMaps, and the admin password is in a Secret
+  made by the chart.
+- Prometheus' volume: 30 days of metrics, which start again from empty after a loss.
 
 ## Not backed up yet
 
-- **The other `local-path` volumes**: qBittorrent, audiobookshelf, homarr and Grafana. They get an `<app>-backup` CronJob one by one, like Jellyfin
+- **The Postgres databases** (`immich-db`, `nextcloud-db`, CloudNativePG on `local-path`): a file
+  copy is not enough for Postgres. Immich dumps its own database into `AnorLondo/immich`
+  (daily, 14 kept); Nextcloud's is below. They get an `<app>-backup` CronJob one by one, like Jellyfin
   ([App data on local-path](#app-data-on-local-path)).
 - **Actual Budget** (`/data` on `local-path` on pi5): the server password and the budgets.
   Every device that has a budget open keeps a full copy and syncs it back, and a budget can

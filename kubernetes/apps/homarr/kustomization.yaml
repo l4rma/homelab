@@ -8,3 +8,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - httproute.yaml
+  - backup-cronjob.yaml
+components:
+  # The script for the backup CronJob
+  - ../../components/local-path-backup

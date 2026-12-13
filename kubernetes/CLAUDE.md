@@ -147,7 +147,8 @@ kube-prometheus-stack values, and Nextcloud's from its chart (with the `.well-kn
   it) and save paths under `/data/downloads`.
   **radarr**, **sonarr** and **prowlarr** run on pi5 outside the VPN, config on `local-path`.
   radarr and sonarr mount the whole volume at `/data`, so imports can be hardlinks.
-  `sonarr-backup`, `radarr-backup` and `prowlarr-backup` copy their config volumes to the NAS every night.
+  `sonarr-backup`, `radarr-backup`, `prowlarr-backup`, `qbittorrent-backup` and `audiobookshelf-backup`
+  (both of its volumes, in one archive) copy their volumes to the NAS every night.
   **audiobookshelf** runs on pi5 on `audiobooks.magelssen.io`, as UID/GID 3000 on port 13378
   (the image has no PUID/PGID). Config and metadata on `local-path`, and only the
   `audiobooks/` folder of the volume, at `/audiobooks`. Libraries and users are set up in its
@@ -164,7 +165,8 @@ kube-prometheus-stack values, and Nextcloud's from its chart (with the `.well-kn
   is set in the UI by the first visitor, so open it right after the first deploy. Budgets live
   on the server and as a full copy on every device that uses them.
 - **homarr**: runs in the cluster on pi5, on `dashboard.magelssen.io`. SQLite on `local-path`,
-  `SECRET_ENCRYPTION_KEY` from SSM. Boards are set up in its UI, not in Git.
+  `SECRET_ENCRYPTION_KEY` from SSM. Boards are set up in its UI, not in Git. `homarr-backup` copies
+  its volume to the NAS every night.
 - Every directory here must be listed in `docs/services/README.md` (checked by
   `scripts/check-services.py` in pre-commit). Add the row in the same PR as the app.
 - **omada, pihole, proxmox, truenas, uptime-kuma**:
