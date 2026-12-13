@@ -36,11 +36,11 @@ spec:
               # Alpine with a static sqlite3 (busybox has the rest: sh, find, tar, gzip).
               image: docker.io/keinos/sqlite3:3.54.1
               command: ["/bin/sh", "/scripts/backup.sh"]
+              # No EXCLUDE: the volume is small and all of it is kept. The integrations'
+              # credentials in the database are encrypted with SECRET_ENCRYPTION_KEY (in SSM).
               env:
                 - name: APP
                   value: homarr
-                # No EXCLUDE: the volume is small and all of it is kept. The integrations'
-                # credentials in the database are encrypted with SECRET_ENCRYPTION_KEY (in SSM).
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
