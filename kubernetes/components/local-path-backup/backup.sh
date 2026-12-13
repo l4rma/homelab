@@ -15,6 +15,8 @@
 # copy of a database that is being written can be corrupt. Each copy must pass
 # PRAGMA integrity_check, or the job fails. Everything else is copied as files.
 set -eu
+# The copies hold password hashes and API keys: readable by their owner only (600).
+umask 077
 
 : "${APP:?APP is not set}"
 KEEP_DAYS=${KEEP_DAYS:-14}
