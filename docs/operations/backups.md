@@ -166,6 +166,86 @@ so the cluster keeps its CA and the workers and kubeconfigs still trust it. Then
 `/var/lib/etcd` as in step 3 and run `kubeadm init` with
 `--ignore-preflight-errors=DirAvailable--var-lib-etcd`. This path is tested in DR drill 2 (#147).
 
+## App data on local-path
+
+Volumes on `local-path` are on a node's own disk, outside ZFS, so the snapshots above do not
+cover them. Each one that matters gets a CronJob, `<app>-backup`, in the app's folder, that
+copies the volume every night to `Catacombs/backups/k8s/<app>/<app>-<UTC time>.tar.gz` and
+keeps 14 days ([ADR 0018](../decisions/0018-local-path-backups-with-cronjobs.md)).
+
+| App | CronJob | Volume | Time | Skipped |
+|---|---|---|---|---|
+| Jellyfin | `media/jellyfin-backup` | `jellyfin-config-pvc` (lenovo2) | 04:00 | `cache`, `log`, `data/transcodes` |
+
+All of them run the same script, `kubernetes/components/local-path-backup/backup.sh`, which an
+app's `kustomization.yaml` adds under `components:`. It:
+
+1. finds the SQLite databases (by name, then by their header), and copies each with
+   `sqlite3 .backup`, which gives a consistent copy while the app keeps running (a plain copy
+   of a database that is being written can be corrupt);
+2. checks each copy with `PRAGMA integrity_check`, and fails the job if one is not `ok`;
+3. copies all other files as they are, without the paths in `EXCLUDE`;
+4. packs everything into one `tar.gz` (written under a temporary name, then renamed), and
+   deletes copies older than 14 days.
+
+The job runs as the app's user, on the volume's node (local-path's node affinity puts it
+there; ReadWriteOnce allows two pods on the same node). The NFS share
+`Catacombs/backups/k8s` allows `192.168.30.0/24` and squashes root; the folder belongs to
+`larma` (3000:3000).
+
+### Add an app to the backups
+
+1. Copy `kubernetes/apps/media/jellyfin-backup-cronjob.yaml` into the app's folder, and change
+   the name, `APP`, `EXCLUDE`, the PVC, the user (the one that owns the files) and the time.
+2. Add the file and `components: [../../components/local-path-backup]` to the app's
+   `kustomization.yaml`.
+3. If the app does not run as 3000, the job cannot write to `Catacombs/backups/k8s`. Create
+   `Catacombs/backups/k8s/<app>` on TrueNAS, owned by that user, first.
+4. Add a row to the table above.
+
+### Check that the app backups run
+
+```sh
+kubectl get cronjob,jobs -n media
+kubectl logs -n media job/<job>      # files, each database "ok", and the copies on the NAS
+kubectl create job -n media --from=cronjob/jellyfin-backup jellyfin-backup-manual   # run it now
+```
+
+### Restore an app's volume
+
+Jellyfin as the example. The archive holds the volume's files as they were, with each
+database as one consistent file.
+
+1. Stop Flux from starting the app again, then stop the app:
+
+   ```sh
+   flux suspend kustomization apps
+   kubectl scale -n media deployment/jellyfin --replicas=0
+   ```
+
+2. Find the volume's folder on its node:
+
+   ```sh
+   kubectl get pv "$(kubectl get pvc -n media jellyfin-config-pvc -o jsonpath='{.spec.volumeName}')" \
+     -o jsonpath='{.spec.hostPath.path}{"\n"}'
+   ```
+
+3. On that node (lenovo2) as root: copy the archive from
+   `Catacombs/backups/k8s/jellyfin/` (for example with `scp` from TrueNAS), move the current
+   contents aside, and unpack:
+
+   ```sh
+   cd /opt/local-path-provisioner/<folder from step 2>
+   mkdir /root/jellyfin-before-restore && mv ./* ./.[!.]* /root/jellyfin-before-restore/
+   tar -xzf /root/jellyfin-<time>.tar.gz -C .
+   chown -R 3000:3000 .
+   ```
+
+4. Start it again: `flux resume kustomization apps` (Flux sets the replicas back to 1).
+
+The excluded folders (`cache`, `log`, `data/transcodes`) are rebuilt by Jellyfin. The
+archive includes `.restored`, so Jellyfin's restore guard lets it start.
+
 ## Laptops (restic)
 
 restic's `rest-server` runs in Kubernetes at `https://restic.magelssen.io` (manifests in
@@ -242,6 +322,9 @@ A new or reinstalled laptop needs only the two passwords and the repository URL.
 
 ## Not backed up yet
 
+- **The other `local-path` volumes**: radarr, sonarr, prowlarr, qBittorrent, audiobookshelf,
+  homarr and Grafana. They get an `<app>-backup` CronJob one by one, like Jellyfin
+  ([App data on local-path](#app-data-on-local-path)).
 - **Actual Budget** (`/data` on `local-path` on pi5): the server password and the budgets.
   Every device that has a budget open keeps a full copy and syncs it back, and a budget can
   be exported in the UI (Settings, Export data). A copy to the NAS comes with the other

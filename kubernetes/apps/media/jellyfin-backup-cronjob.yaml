@@ -1,0 +1,87 @@
+# Nightly copy of Jellyfin's config volume (local-path on lenovo2) to the NAS:
+# Catacombs/backups/k8s/jellyfin/jellyfin-<UTC time>.tar.gz, 14 days kept. The script is shared
+# (kubernetes/components/local-path-backup). Restore: docs/operations/backups.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: jellyfin-backup
+spec:
+  schedule: "0 4 * * *"
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Forbid
+  # Run a missed backup if the cluster comes back within 6 hours.
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: jellyfin-backup
+        spec:
+          restartPolicy: Never
+          # The volume is ReadWriteOnce, which allows other pods on the same node. local-path's
+          # node affinity puts this pod on lenovo2, next to Jellyfin.
+          # UID/GID 3000: Jellyfin's PUID, which owns the files, and larma on TrueNAS, which owns
+          # Catacombs/backups/k8s.
+          securityContext:
+            runAsUser: 3000
+            runAsGroup: 3000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              # Alpine with a static sqlite3 (busybox has the rest: sh, find, tar, gzip).
+              image: docker.io/keinos/sqlite3:3.54.1
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              env:
+                - name: APP
+                  value: jellyfin
+                # cache: an emptyDir in Jellyfin's pod, but the volume may still hold an old one
+                # underneath. log and transcodes: not needed to restore.
+                - name: EXCLUDE
+                  value: cache log data/transcodes
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              # Estimated, not measured: review after the first runs. No CPU limit.
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                # Not read-only: sqlite3 needs to use the -shm file of a WAL database. The script
+                # opens the databases with -readonly and writes nothing here.
+                - name: source
+                  mountPath: /source
+                - name: work
+                  mountPath: /work
+                - name: backup
+                  mountPath: /backup
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: jellyfin-config-pvc
+            - name: work
+              emptyDir:
+                sizeLimit: 10Gi
+            # Inline NFS, not a PersistentVolume: one share for all backup jobs, in every
+            # namespace. The share allows 192.168.30.0/24 and squashes root.
+            - name: backup
+              nfs:
+                server: 192.168.10.4
+                path: /mnt/Firelink/Catacombs/backups/k8s
+            - name: script
+              configMap:
+                name: local-path-backup-script
