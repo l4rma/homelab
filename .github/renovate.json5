@@ -6,17 +6,18 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['config:recommended'],
   timezone: 'Europe/Oslo',
-  // Pull requests are opened on Monday morning, ready for the week. The Dependency Dashboard
-  // issue lists everything. The workflow runs every morning, so it always hits the window.
-  schedule: ['* 0-9 * * 1'],
+  // Pull requests are opened on Monday and Thursday mornings: twice a week, the open slots
+  // (prConcurrentLimit, below) are filled up again. The Dependency Dashboard issue lists
+  // everything. The workflow runs every morning, so it always hits the windows.
+  schedule: ['* 0-9 * * 1,4'],
   dependencyDashboard: {
     enabled: true,
   },
   labels: ['dependencies'],
   // Never merges by itself: main is what Flux rolls out to the cluster.
   automerge: false,
-  // Renovate opens at most 2 pull requests an hour by default. It runs once a day, so the
-  // Monday run would open only 2 a week. No hourly limit, but still at most 10 open at once
+  // Renovate opens at most 2 pull requests an hour by default. It runs once a day, so each
+  // window would open only 2. No hourly limit, but still at most 10 open at once
   // (Renovate's default prConcurrentLimit), so the list stays short enough to review.
   prHourlyLimit: 0,
   // Wait 14 days after a release. Most broken or hijacked releases are found and pulled

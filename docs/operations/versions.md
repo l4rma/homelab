@@ -9,9 +9,9 @@ is watched by Renovate, and its Dependency Dashboard issue lists what is behind.
 
 ## Renovate
 
-Renovate updates everything that is pinned in Git. It opens pull requests on Monday mornings
-for versions that have been out for 14 days, and never merges by itself. The full behaviour
-is in [dependencies.md](dependencies.md).
+Renovate updates everything that is pinned in Git. It opens pull requests on Monday and
+Thursday mornings for versions that have been out for 14 days, and never merges by itself.
+The full behaviour is in [dependencies.md](dependencies.md).
 
 - **Logs:** the [renovate workflow](https://github.com/l4rma/homelab/actions/workflows/renovate.yml)
   in the Actions tab. Settings are in `.github/renovate.json5`.

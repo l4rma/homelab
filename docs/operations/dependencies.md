@@ -10,7 +10,8 @@ own GitHub App, `larma-homelab-renovate`, so its pull requests and commits show 
 ## How it runs
 
 - **Every morning** at about 05:17 Oslo time (04:17 UTC). Pull requests are only opened in
-  the Monday window (below); on the other days a run only updates the Dependency Dashboard.
+  the Monday and Thursday windows (below); on the other days a run only updates the
+  Dependency Dashboard.
 - **When a box in the Dependency Dashboard is ticked**: the edit starts a run within a few
   minutes. Renovate's own edits to the dashboard do not.
 - **By hand**: Actions → renovate → Run workflow. Also the way to test a change to
@@ -46,9 +47,9 @@ Not in Git, so not seen by Renovate: Proxmox, TrueNAS, the node OS, Kubernetes i
   kept up to date by Renovate) lists every dependency, what is waiting, and what needs
   approval. The waiting updates have checkboxes: click one, and Renovate opens that pull
   request within a few minutes, without waiting for the schedule or the approval.
-- **Monday mornings:** pull requests are opened between 00:00 and 10:00 on Monday (Oslo
-  time). Fixes for vulnerabilities that GitHub reports (Dependabot alerts, here mostly for
-  actions) skip the schedule and are opened at once.
+- **Monday and Thursday mornings:** pull requests are opened between 00:00 and 10:00 on
+  Monday and Thursday (Oslo time). Fixes for vulnerabilities that GitHub reports (Dependabot
+  alerts, here mostly for actions) skip the schedule and are opened at once.
 - **14 days old:** a version is only proposed when it has been out for 14 days, because most
   broken or hijacked releases are found within days (the same rule as for actions and hooks).
   Some registries do not publish a release date, and those versions are proposed at once.
@@ -59,11 +60,12 @@ Not in Git, so not seen by Renovate: Proxmox, TrueNAS, the node OS, Kubernetes i
 - **Labels:** `dependencies` on every pull request, `area/*` from the path labeler, and
   `manual-step` on stateful apps (Immich, Nextcloud, their Postgres, CloudNativePG,
   Jellyfin, Home Assistant): back up or snapshot before merging.
-- **At most 10 open at once:** the Monday run opens everything that is waiting, up to 10
-  open Renovate pull requests in all (Renovate's default). The rest show up in the dashboard
-  and are opened on a later run, as open ones are merged or closed. Renovate's default of 2
-  new pull requests an hour is turned off (`prHourlyLimit: 0`), because with one run a day it
-  would mean 2 a week.
+- **At most 10 open at once:** the Monday and Thursday runs open everything that is waiting,
+  up to 10 open Renovate pull requests in all (Renovate's default). The rest show up in the
+  dashboard and are opened in a later window, as open ones are merged or closed. So the
+  Monday batch merged by Thursday means a new batch on Thursday. Renovate's default of 2 new
+  pull requests an hour is turned off (`prHourlyLimit: 0`), because with one run a day it
+  would mean 2 per window.
 - **No automerge.** Merging to `main` deploys to the cluster, so a human merges every update.
 
 ## Reviewing a Renovate pull request
