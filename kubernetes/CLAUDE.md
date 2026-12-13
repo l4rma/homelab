@@ -90,6 +90,12 @@ one and includes every subdirectory, so a new directory with its own
   kube-proxy are not scraped (kubeadm binds them to 127.0.0.1)
 - **metrics-server** 3.14.0 (app 0.9.0): in `kube-system`, `--kubelet-insecure-tls`. Gives
   `kubectl top`
+- **etcd-backup**: a CronJob on the control plane node (03:30 daily) that saves an etcd
+  snapshot (etcdctl over the node IP with the `healthcheck-client` certificate, no
+  hostNetwork) and a tarball of `/etc/kubernetes/pki`, and keeps 14 days of each on NFS
+  (`Catacombs/backups/control-plane`, root-only, the share only allows lenovo1). Runs as root
+  with no capabilities. The etcd image matches the cluster's etcd and is updated by hand.
+  Restore: `docs/operations/backups.md`
 
 ### Apps (`apps/`)
 

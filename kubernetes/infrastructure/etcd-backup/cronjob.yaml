@@ -1,0 +1,144 @@
+# Daily etcd snapshot and a copy of /etc/kubernetes/pki, written to Catacombs over NFS and
+# kept 14 days. Restore: docs/operations/backups.md.
+# The etcd image has no shell (distroless), so the work is split:
+#   1. init `snapshot`: etcdctl saves the snapshot to an emptyDir
+#   2. init `verify`: etcdutl checks that the snapshot can be read (the job fails otherwise)
+#   3. `copy`: busybox compresses it, packs the PKI, writes both to NFS and removes old copies
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Forbid
+  # Run a missed backup if the cluster comes back within 6 hours.
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: etcd-backup
+        spec:
+          restartPolicy: Never
+          # The PKI is on the control plane node only.
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          # Root, to read the private keys under /etc/kubernetes/pki (root, 600) and to write
+          # to the root-only NFS folder. No capabilities: root only reads and writes files it owns.
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              # The same version as the cluster's etcd (static pod, set by kubeadm). Renovate
+              # leaves it alone: update it when kubeadm upgrades etcd (docs/operations/versions.md).
+              image: registry.k8s.io/etcd:3.6.8-0
+              # etcd listens on the node IP too, and its server certificate covers it, so the
+              # pod does not need hostNetwork. Any client certificate signed by the etcd CA works.
+              command:
+                - etcdctl
+                - --endpoints=https://192.168.30.10:2379
+                - --cacert=/etc/kubernetes/pki/etcd/ca.crt
+                - --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt
+                - --key=/etc/kubernetes/pki/etcd/healthcheck-client.key
+                - snapshot
+                - save
+                - /work/etcd.db
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: pki
+                  mountPath: /etc/kubernetes/pki
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+            - name: verify
+              image: registry.k8s.io/etcd:3.6.8-0
+              command: ["etcdutl", "snapshot", "status", "/work/etcd.db", "--write-out=table"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: copy
+              image: docker.io/library/busybox:1.37.0
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  # UTC: busybox has no time zone data.
+                  stamp=$(date -u +%Y-%m-%dT%H%MZ)
+                  mkdir -p /backup/etcd /backup/pki
+                  # Write to a temporary name first, so a half-written file never looks like a backup.
+                  gzip -c /work/etcd.db > /backup/etcd/.tmp-etcd-$stamp.db.gz
+                  mv /backup/etcd/.tmp-etcd-$stamp.db.gz /backup/etcd/etcd-$stamp.db.gz
+                  tar -czf /backup/pki/.tmp-pki-$stamp.tar.gz -C /etc/kubernetes pki
+                  mv /backup/pki/.tmp-pki-$stamp.tar.gz /backup/pki/pki-$stamp.tar.gz
+                  # Keep 14 days. Only reached when today's copies were written (set -e).
+                  find /backup/etcd -name 'etcd-*.db.gz' -mtime +13 -delete
+                  find /backup/pki -name 'pki-*.tar.gz' -mtime +13 -delete
+                  find /backup/etcd /backup/pki -name '.tmp-*' -mtime +0 -delete
+                  ls -l /backup/etcd /backup/pki
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: pki
+                  mountPath: /etc/kubernetes/pki
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: pki
+              hostPath:
+                path: /etc/kubernetes/pki
+                type: Directory
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: backup
+              persistentVolumeClaim:
+                claimName: etcd-backup-pvc

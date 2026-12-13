@@ -38,6 +38,7 @@ Firelink
     ├── data              Omada's live data (TrueNAS app host path), until it moves to UndeadParish/omada
     └── backups
         ├── restic        Laptop backups (restic repositories, one per user, encrypted), see docs/operations/backups.md
+        ├── control-plane etcd snapshots and /etc/kubernetes/pki copies (root only, NFS for lenovo1 only)
         ├── k8s           Copies of Kubernetes app data (planned)
         ├── proxmox       Old vzdump target, unused since vzdump was dropped (NFS share still on)
         └── truenas       TrueNAS config exports (root only)
@@ -47,7 +48,7 @@ Firelink
 
 | Consumer | How | Path |
 |---|---|---|
-| Kubernetes (static PVs) | NFS, one share per app dataset, only `192.168.30.0/24` | `/mnt/Firelink/BlightTown/<app>`, `/mnt/Firelink/AnorLondo/immich`, `/mnt/Firelink/AnorLondo/nextcloud`, `/mnt/Firelink/DukesArchives`, `/mnt/Firelink/Catacombs/backups/restic` |
+| Kubernetes (static PVs) | NFS, one share per app dataset, only `192.168.30.0/24` | `/mnt/Firelink/BlightTown/<app>`, `/mnt/Firelink/AnorLondo/immich`, `/mnt/Firelink/AnorLondo/nextcloud`, `/mnt/Firelink/DukesArchives`, `/mnt/Firelink/Catacombs/backups/restic`, `/mnt/Firelink/Catacombs/backups/control-plane` (lenovo1 only, root mapped to root) |
 | Proxmox storage `SensFortress` | SMB (CIFS), mounted by Proxmox at `/mnt/pve/SensFortress` | `SensFortress` |
 | Nothing (was Plex and the docker LXC, both removed 2026-11-19) | SMB, `/etc/fstab` on pve at `/mnt/dukesarchives`. Unused: remove the fstab line and unmount | `DukesArchives` |
 | Personal devices | SMB | `AnorLondo` |

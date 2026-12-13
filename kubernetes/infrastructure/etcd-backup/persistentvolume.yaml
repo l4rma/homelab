@@ -1,0 +1,21 @@
+# Static NFS volume on TrueNAS. spec.nfs is immutable: changing it means a new PV.
+# The etcd snapshots and PKI copies. They hold every Secret and the cluster's private keys
+# unencrypted, so the folder is root-only (root:root, 700) and the NFS share only allows
+# lenovo1 (192.168.30.10), with root mapped to root.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: etcd-backup-pv
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 10Gi
+  claimRef:
+    name: etcd-backup-pvc
+    namespace: etcd-backup
+  nfs:
+    path: /mnt/Firelink/Catacombs/backups/control-plane
+    server: 192.168.10.4
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
