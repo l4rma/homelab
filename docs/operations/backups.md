@@ -22,6 +22,97 @@ of metadata.
 To get a file back, browse `.zfs/snapshot/<name>/` in the dataset, or roll back the dataset
 in the TrueNAS UI (rollback throws away everything newer than the snapshot).
 
+## Control plane (etcd and PKI)
+
+The CronJob `etcd-backup/etcd-backup` (manifests in `kubernetes/infrastructure/etcd-backup/`)
+runs every night at 03:30 on lenovo1:
+
+1. `etcdctl snapshot save` takes a snapshot of etcd: every object in the cluster, Secrets too.
+2. `etcdutl snapshot status` checks that the snapshot can be read. If not, the job fails.
+3. The snapshot (gzip) and a tarball of `/etc/kubernetes/pki` (the cluster CA, the etcd CA,
+   the service account key and the other certificates) go to `Catacombs/backups/control-plane`:
+
+   ```text
+   control-plane/
+   ├── etcd/etcd-<UTC time>.db.gz
+   └── pki/pki-<UTC time>.tar.gz
+   ```
+
+4. Copies older than 14 days are deleted. Catacombs' daily ZFS snapshots keep them 14 days more.
+
+**Both contain secrets in plain text** (Secrets are not encrypted in etcd, and `pki/` has the
+private keys). The folder is `root:root`, mode `700`, not shared over SMB, and its NFS share only
+allows lenovo1 (`192.168.30.10`), with root mapped to root.
+
+### Set up on TrueNAS (once)
+
+1. In a TrueNAS shell, as root:
+
+   ```sh
+   mkdir -m 700 /mnt/Firelink/Catacombs/backups/control-plane
+   ```
+
+2. Shares, NFS, Add: path `/mnt/Firelink/Catacombs/backups/control-plane`, Hosts `192.168.30.10`
+   only, Advanced: Maproot User `root`, Maproot Group `root`.
+
+### Check that it runs
+
+```sh
+kubectl get cronjob,jobs -n etcd-backup
+kubectl logs -n etcd-backup job/<job> -c verify   # snapshot hash, revision, keys, size
+kubectl logs -n etcd-backup job/<job> -c copy     # the files on the NAS
+```
+
+To run it now instead of waiting for the night (needs a kubeconfig that can create Jobs):
+
+```sh
+kubectl create job -n etcd-backup --from=cronjob/etcd-backup etcd-backup-manual
+```
+
+### Restore etcd and the PKI
+
+Follow [Restoring an etcd cluster](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster)
+in the Kubernetes docs. For this cluster (one control plane node, lenovo1), on lenovo1 as root:
+
+1. Get `etcdutl` of the same version as the cluster's etcd (3.6.8, see
+   [versions.md](versions.md)) from the [etcd releases](https://github.com/etcd-io/etcd/releases),
+   and copy the snapshot you want from `Catacombs/backups/control-plane/etcd/`. Unpack it with
+   `gunzip`.
+2. Stop the API server and etcd by moving their manifests out of the folder the kubelet watches,
+   and wait until `crictl ps` no longer lists them:
+
+   ```sh
+   mkdir -p /root/manifests-stopped
+   mv /etc/kubernetes/manifests/{etcd,kube-apiserver}.yaml /root/manifests-stopped/
+   ```
+
+3. Restore into a new data folder, and swap it in:
+
+   ```sh
+   etcdutl snapshot restore etcd-<time>.db --data-dir /var/lib/etcd-restored \
+     --name lenovo1 \
+     --initial-cluster lenovo1=https://192.168.30.10:2380 \
+     --initial-advertise-peer-urls https://192.168.30.10:2380
+   mv /var/lib/etcd /var/lib/etcd.before-restore
+   mv /var/lib/etcd-restored /var/lib/etcd
+   ```
+
+4. Put the manifests back, then restart the kubelet on every node, so the controllers do not act
+   on what they remember from before the restore:
+
+   ```sh
+   mv /root/manifests-stopped/*.yaml /etc/kubernetes/manifests/
+   systemctl restart kubelet
+   ```
+
+5. Check `kubectl get nodes` and `kubectl get kustomizations -A`. Flux then brings back anything
+   newer in Git than the snapshot.
+
+On a **reinstalled** lenovo1, unpack the PKI first (`tar -xzf pki-<time>.tar.gz -C /etc/kubernetes`),
+so the cluster keeps its CA and the workers and kubeconfigs still trust it. Then restore etcd into
+`/var/lib/etcd` as in step 3 and run `kubeadm init` with
+`--ignore-preflight-errors=DirAvailable--var-lib-etcd`. This path is tested in DR drill 2 (#147).
+
 ## Laptops (restic)
 
 restic's `rest-server` runs in Kubernetes at `https://restic.magelssen.io` (manifests in

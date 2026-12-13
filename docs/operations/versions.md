@@ -115,7 +115,7 @@ Not in Git. kubeadm, the node packages and upstream manifests installed by hand 
 | Component | Running | Newest found | Last changed |
 |---|---|---|---|
 | Kubernetes (kubeadm, kubelet) | v1.36.1 | v1.36.6, v1.37.2 | Unknown |
-| etcd (follows kubeadm) | 3.6.8-0 | Comes with kubeadm | Unknown |
+| etcd (follows kubeadm) | 3.6.8-0 | Comes with kubeadm | Unknown. Keep the image in `kubernetes/infrastructure/etcd-backup/cronjob.yaml` on the same version (Renovate leaves it alone) |
 | CoreDNS (follows kubeadm) | v1.14.2 | Comes with kubeadm | Unknown |
 | containerd | 2.2.1 | 2.4.2 | Unknown |
 | Flannel | v0.27.4 | v0.28.10 | Unknown |

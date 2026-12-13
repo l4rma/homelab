@@ -91,6 +91,12 @@
       enabled: false,
     },
     {
+      // The etcd-backup CronJob uses the same etcd image as the cluster's etcd, which kubeadm
+      // sets. It is updated by hand with Kubernetes (docs/operations/versions.md).
+      matchPackageNames: ['registry.k8s.io/etcd'],
+      enabled: false,
+    },
+    {
       // Server and machine learning must run the same version
       matchPackageNames: ['ghcr.io/immich-app/**'],
       groupName: 'Immich',
