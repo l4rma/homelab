@@ -13,6 +13,7 @@ resources:
   - qbittorrent-deployment.yaml
   - qbittorrent-service.yaml
   - qbittorrent-httproute.yaml
+  - qbittorrent-backup-cronjob.yaml
   - radarr-deployment.yaml
   - radarr-service.yaml
   - radarr-httproute.yaml
@@ -28,6 +29,7 @@ resources:
   - audiobookshelf-deployment.yaml
   - audiobookshelf-service.yaml
   - audiobookshelf-httproute.yaml
+  - audiobookshelf-backup-cronjob.yaml
 components:
   # The script for the <app>-backup CronJobs
   - ../../components/local-path-backup

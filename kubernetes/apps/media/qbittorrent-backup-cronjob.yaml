@@ -1,0 +1,85 @@
+# Nightly copy of qBittorrent's config volume (local-path on pi5) to the NAS:
+# Catacombs/backups/k8s/qbittorrent/qbittorrent-<UTC time>.tar.gz, 14 days kept. Same as jellyfin-backup, see there
+# and kubernetes/components/local-path-backup. Restore: docs/operations/backups.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: qbittorrent-backup
+spec:
+  schedule: "40 4 * * *"
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Forbid
+  # Run a missed backup if the cluster comes back within 6 hours.
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: qbittorrent-backup
+        spec:
+          restartPolicy: Never
+          # local-path's node affinity puts this pod on pi5, next to qBittorrent (ReadWriteOnce allows
+          # that). UID/GID 3000: qBittorrent's PUID, and larma on TrueNAS.
+          securityContext:
+            runAsUser: 3000
+            runAsGroup: 3000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              # Alpine with a static sqlite3 (busybox has the rest: sh, find, tar, gzip).
+              image: docker.io/keinos/sqlite3:3.54.1
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              env:
+                - name: APP
+                  value: qbittorrent
+                # The settings (qBittorrent.conf, also the tun0 binding and save paths, which are
+                # not in Git) and BT_backup (every torrent's state) are kept. Logs are not.
+                - name: EXCLUDE
+                  value: qBittorrent/logs
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              # As jellyfin-backup (the script itself needs a few Mi). No CPU limit.
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                # Not read-only: sqlite3 needs to use the -shm file of a WAL database. The script
+                # opens the databases with -readonly and writes nothing here.
+                - name: source
+                  mountPath: /source
+                - name: work
+                  mountPath: /work
+                - name: backup
+                  mountPath: /backup
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: qbittorrent-config-pvc
+            - name: work
+              emptyDir:
+                sizeLimit: 5Gi
+            # Inline NFS, not a PersistentVolume: one share for all backup jobs, in every
+            # namespace. The share allows 192.168.30.0/24 and squashes root.
+            - name: backup
+              nfs:
+                server: 192.168.10.4
+                path: /mnt/Firelink/Catacombs/backups/k8s
+            - name: script
+              configMap:
+                name: local-path-backup-script
