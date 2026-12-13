@@ -22,6 +22,59 @@ of metadata.
 To get a file back, browse `.zfs/snapshot/<name>/` in the dataset, or roll back the dataset
 in the TrueNAS UI (rollback throws away everything newer than the snapshot).
 
+## TrueNAS config
+
+TrueNAS keeps its whole configuration (users, shares, snapshot tasks, network, apps settings)
+in one SQLite file on its boot disk, `/data/freenas-v1.db`. Some fields in it (passwords,
+API keys, cloud credentials) are encrypted with the **secret seed**, `/data/pwenc_secret`.
+A config without its seed still restores, but those fields are lost.
+
+A cron job on TrueNAS saves both every night, in the same tar format as the UI's
+"Download File" with "Export Password Secret Seed" (checked against `plugins/config.py` in the
+middleware for 25.10.7: an uncompressed tar with `freenas-v1.db` and `pwenc_secret`). It goes to
+`Catacombs/backups/truenas/truenas-config-<date>.tar`, and copies older than 90 days are
+deleted. The folder is `root:root`, mode `700`, and not shared: the seed decrypts the
+secrets in the config.
+
+TrueNAS also keeps a copy of the database by itself, every day and without the seed, in the
+system dataset: `/var/db/system/configs-<id>/<version>/<date>.db`. Those are a fallback.
+
+### Set up the cron job (once)
+
+System, Advanced Settings, Cron Jobs, Add:
+
+- Description: `Config backup with secret seed (docs/operations/backups.md)`
+- Command (one line, without `%`, which cron treats as a line break):
+
+  ```sh
+  umask 077 && cd /data && d=/mnt/Firelink/Catacombs/backups/truenas && f=truenas-config-$(date -I).tar && tar -cf "$d/.tmp-$f" freenas-v1.db pwenc_secret && mv "$d/.tmp-$f" "$d/$f" && find "$d" -name 'truenas-config-*.tar' -mtime +89 -delete
+  ```
+
+- Run As User: `root`
+- Schedule: daily, 03:45
+- Hide Standard Output: on. Hide Standard Error: off, so errors are emailed (once TrueNAS email is set up, #132).
+
+Then click **Run Now** once and check the file:
+
+```sh
+ls -l /mnt/Firelink/Catacombs/backups/truenas/
+tar -tvf /mnt/Firelink/Catacombs/backups/truenas/truenas-config-<date>.tar   # freenas-v1.db and pwenc_secret
+```
+
+### Restore the TrueNAS config
+
+Follow [Managing the System Configuration](https://www.truenas.com/docs/scale/25.10/scaletutorials/systemsettings/advanced/managesysconfig/)
+in the TrueNAS docs:
+
+1. On a running TrueNAS of the same or a newer version (a fresh install after losing the boot
+   disk is fine), go to System, Advanced Settings, Manage Configuration, **Upload File**, and
+   pick the tar file. TrueNAS replaces its configuration and reboots.
+2. After the reboot, check that `Firelink` is imported (Storage) and that the shares, apps and
+   tasks are back. If the pool is missing, import it under Storage, Import Pool.
+
+On a fresh install, the backup is on `Firelink`, so first import the pool, copy the newest tar
+out of `Catacombs/backups/truenas` to the computer you use for the web UI, then upload it.
+
 ## Control plane (etcd and PKI)
 
 The CronJob `etcd-backup/etcd-backup` (manifests in `kubernetes/infrastructure/etcd-backup/`)

@@ -41,7 +41,7 @@ Firelink
         ├── control-plane etcd snapshots and /etc/kubernetes/pki copies (root only, NFS for lenovo1 only)
         ├── k8s           Copies of Kubernetes app data (planned)
         ├── proxmox       Old vzdump target, unused since vzdump was dropped (NFS share still on)
-        └── truenas       TrueNAS config exports (root only)
+        └── truenas       TrueNAS config with the secret seed, daily cron job on TrueNAS (root only)
 ```
 
 ## Who uses what
