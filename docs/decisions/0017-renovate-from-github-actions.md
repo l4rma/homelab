@@ -39,7 +39,10 @@ Renovate itself, its configuration and the Monday window stay as they were.
 
 ## Consequences
 
-- Good: the schedule is exact, and every run has a log in the Actions tab.
+- Good: we set the schedule, and every run has a log in the Actions tab. (Update
+  2026-12-14: not exact after all. GitHub starts scheduled runs here 8 to 15 hours late,
+  so the morning window was missed on Monday 14 December. The workflow now runs every 3
+  hours, and the window is all of Monday and Thursday.)
 - Good: no third-party app with write access. Renovate's version is pinned in the workflow,
   and Renovate updates it.
 - Good: free, because the repository is public.
