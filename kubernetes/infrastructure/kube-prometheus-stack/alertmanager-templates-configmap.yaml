@@ -1,0 +1,32 @@
+# Alertmanager's message templates, mounted through alertmanagerSpec.configMaps at
+# /etc/alertmanager/configmaps/alertmanager-templates/ and loaded by `templates:` in the config
+# (alertmanager-externalsecret.yaml). Defining telegram.default.message replaces Alertmanager's
+# built-in Telegram message. Mail keeps Alertmanager's default HTML, which already lists the
+# labels, the annotations (with runbook_url) and the start time.
+# Template functions: https://prometheus.io/docs/alerting/latest/notifications/
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-templates
+  namespace: monitoring
+data:
+  telegram.tmpl: |
+    {{/* Telegram, parse_mode HTML. What, where and since when, and the runbook if the rule has one.
+         Times are UTC: the Alertmanager image may not have time zone data for tz. */}}
+    {{ define "telegram.default.message" -}}
+    {{ if eq .Status "firing" }}🔥 <b>{{ .CommonLabels.alertname }}</b> firing{{ else }}✅ <b>{{ .CommonLabels.alertname }}</b> resolved{{ end }}
+    {{- with .CommonLabels.namespace }} in <code>{{ . }}</code>{{ end }}
+    {{ range .Alerts }}
+    • {{ with .Annotations.summary }}{{ . }}{{ else }}{{ .Annotations.description }}{{ end }}
+    {{- with .Labels.pod }}
+      pod <code>{{ . }}</code>{{ end }}
+    {{- with .Labels.node }}
+      node <code>{{ . }}</code>{{ end }}
+    {{- with .Labels.instance }}
+      instance <code>{{ . }}</code>{{ end }}
+      since {{ .StartsAt.UTC.Format "2006-01-02 15:04" }} UTC
+    {{- if eq .Status "resolved" }}, resolved {{ .EndsAt.UTC.Format "15:04" }} UTC{{ end }}
+    {{- with .Annotations.runbook_url }}
+      <a href="{{ . }}">runbook</a>{{ end }}
+    {{ end -}}
+    {{- end }}
