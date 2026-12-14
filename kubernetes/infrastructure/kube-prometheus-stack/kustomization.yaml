@@ -6,3 +6,4 @@ resources:
   - helmrelease.yaml
   - alertmanager-externalsecret.yaml
   - alertmanager-templates-configmap.yaml
+  - backup-prometheusrule.yaml

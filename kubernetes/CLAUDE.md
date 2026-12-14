@@ -89,7 +89,8 @@ one and includes every subdirectory, so a new directory with its own
   ServiceMonitors and rules from all namespaces. Alertmanager's config is the Secret
   `alertmanager-config`, rendered by an ExternalSecret from SSM (`useExistingSecret` +
   `configSecret`): `critical` to Telegram, `warning` to Gmail. Message templates in the ConfigMap
-  `alertmanager-templates`. Details: `docs/operations/alerting.md`. etcd, controller-manager, scheduler and
+  `alertmanager-templates`. Own rules: `backup-prometheusrule.yaml` (`BackupJobMissed`, for
+  every CronJob named `*-backup`). Details: `docs/operations/alerting.md`. etcd, controller-manager, scheduler and
   kube-proxy are not scraped (kubeadm binds them to 127.0.0.1)
 - **metrics-server** 3.14.0 (app 0.9.0): in `kube-system`, `--kubelet-insecure-tls`. Gives
   `kubectl top`

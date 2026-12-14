@@ -1,0 +1,33 @@
+# Alerts for the backup CronJobs (every CronJob named *-backup, in any namespace), from
+# kube-state-metrics. A failed job is already reported by the chart's KubeJobFailed. This
+# catches a backup that stops running: the CronJob suspended, or its jobs not scheduled or
+# never finishing. A deleted CronJob is no longer watched (that only happens through Git).
+# Backups outside Kubernetes (the TrueNAS cron job) use an Uptime Kuma push monitor instead.
+# ADR 0019, docs/operations/backups.md.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backups
+  namespace: monitoring
+spec:
+  groups:
+    - name: backups
+      rules:
+        - alert: BackupJobMissed
+          # The jobs run daily, so 26 hours leaves room for a slow run. A CronJob that has never
+          # succeeded counts from when it was created.
+          expr: |
+            time() - max by (namespace, cronjob) (
+                kube_cronjob_status_last_successful_time{cronjob=~".+-backup"}
+              or
+                kube_cronjob_created{cronjob=~".+-backup"}
+            ) > 26 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.cronjob }} has not succeeded for {{ $value | humanizeDuration }}"
+            description: >-
+              The backup CronJob {{ $labels.cronjob }} has had no successful run in over 26 hours.
+              Check that it is not suspended, and look at its last job and its logs.
+            runbook_url: https://docs.magelssen.io/operations/backups/#alerts-when-a-backup-stops
