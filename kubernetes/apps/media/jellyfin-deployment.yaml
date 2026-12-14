@@ -41,7 +41,7 @@ spec:
           # Pinned to the version the data comes from: Jellyfin has no downgrade path.
           # Upgrade in its own PR, after a backup. The image starts as root, adds its user to
           # the group of /dev/dri, and then runs Jellyfin as PUID.
-          image: lscr.io/linuxserver/jellyfin:10.11.6ubu2404-ls22
+          image: lscr.io/linuxserver/jellyfin:10.11.11ubu2404-ls42
           env:
             - name: PUID
               value: "3000"
