@@ -49,8 +49,17 @@ grep -E '\.(db|db3|sqlite|sqlite3)$' "$WORK/files" | while read -r file; do
   fi
 done
 
-# The other files, as they are.
-grep -v -x -F -f "$WORK/skip" "$WORK/files" > "$WORK/copy" || true
+# The other files, as they are. Only filtered when there is something to skip: BusyBox grep
+# reads an empty -f file as one empty pattern that matches every line, so -v would drop them all.
+if [ -s "$WORK/skip" ]; then
+  grep -v -x -F -f "$WORK/skip" "$WORK/files" > "$WORK/copy" || true
+else
+  cp "$WORK/files" "$WORK/copy"
+fi
+if [ ! -s "$WORK/copy" ] && [ ! -s "$WORK/databases" ]; then
+  echo "nothing to back up in $SOURCE" >&2
+  exit 1
+fi
 if [ -s "$WORK/copy" ]; then
   tar -cf - -T "$WORK/copy" | tar -xf - -C "$stage"
 fi
