@@ -86,7 +86,10 @@ one and includes every subdirectory, so a new directory with its own
 - **kube-prometheus-stack** 92.14.1 in `monitoring`: Prometheus (pinned to pi5, 20Gi
   local-path, 30d / 15GB), Grafana on `grafana.magelssen.io` (1Gi local-path, generated
   admin password in Secret `kube-prometheus-stack-grafana`), Alertmanager. Picks up
-  ServiceMonitors and rules from all namespaces. etcd, controller-manager, scheduler and
+  ServiceMonitors and rules from all namespaces. Alertmanager's config is the Secret
+  `alertmanager-config`, rendered by an ExternalSecret from SSM (`useExistingSecret` +
+  `configSecret`): `critical` to Telegram, `warning` to Gmail. Message templates in the ConfigMap
+  `alertmanager-templates`. Details: `docs/operations/alerting.md`. etcd, controller-manager, scheduler and
   kube-proxy are not scraped (kubeadm binds them to 127.0.0.1)
 - **metrics-server** 3.14.0 (app 0.9.0): in `kube-system`, `--kubelet-insecure-tls`. Gives
   `kubectl top`

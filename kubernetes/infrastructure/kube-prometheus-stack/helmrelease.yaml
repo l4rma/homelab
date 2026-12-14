@@ -57,6 +57,14 @@ spec:
           memory: 64Mi
     alertmanager:
       alertmanagerSpec:
+        # The configuration comes from the Secret alertmanager-config (rendered by the
+        # ExternalSecret in alertmanager-externalsecret.yaml), not from the chart's values, so the
+        # chart creates no config Secret of its own.
+        useExistingSecret: true
+        configSecret: alertmanager-config
+        # The message templates (alertmanager-templates-configmap.yaml).
+        configMaps:
+          - alertmanager-templates
         resources:
           requests:
             cpu: 10m
