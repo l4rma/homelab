@@ -111,8 +111,10 @@ journalctl -u uptime-kuma -n 30   # look for "Database Type: sqlite" and "Connec
 
 To get a file into the LXC without SSH: copy it to pve, then `pct push 101 <file> /tmp/<file>`.
 
-The data was moved from the cluster on 2026-11-19 (#129). The old copy is still on the
-TrueNAS dataset `BlightTown/uptime-kuma` and is deleted once the LXC has a backup (phase 14).
+The data was moved from the cluster on 2026-11-19 (#129). The old copy on the TrueNAS
+dataset `BlightTown/uptime-kuma` and its NFS share were deleted on 2026-12-14. The LXC has no
+backup (Proxmox guests are not backed up, see [backups](../operations/backups.md)): if it is lost,
+Uptime Kuma is set up again and the monitors added by hand.
 
 ## Upgrade
 
