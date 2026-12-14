@@ -29,8 +29,7 @@ Firelink
 │                         Jellyfin reads movies/ and series/ only; downloads/ is qBittorrent's
 ├── BlightTown
 │   ├── home-assistant
-│   ├── immich            Immich thumbs/ and encoded-video/ (can be regenerated)
-│   └── uptime-kuma       Old Uptime Kuma data, unused since the move to LXC 101; delete in phase 14
+│   └── immich            Immich thumbs/ and encoded-video/ (can be regenerated)
 ├── SensFortress          template/iso, template/cache, images/
 ├── UndeadParish
 │   └── omada             Omada data (dataset exists but is empty; the app still uses Catacombs/data)
