@@ -58,14 +58,19 @@ kubectl -n monitoring logs alertmanager-kube-prometheus-stack-alertmanager-0 -c 
 ```
 
 Send a test alert of each severity. It resolves by itself after 5 minutes (`resolve_timeout`),
-which sends the resolved message too:
+which sends the resolved message too. The two alerts need different names: a critical alert
+silences a warning with the same name in the same namespace (the inhibit rules). The `sleep`
+gives the port-forward time to start, and each `curl` should print `200`:
 
 ```sh
 kubectl -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093 &
+sleep 3
 for severity in critical warning; do
-  curl -s -X POST http://localhost:9093/api/v2/alerts -H 'Content-Type: application/json' \
-    -d "[{\"labels\":{\"alertname\":\"TestAlert\",\"severity\":\"$severity\",\"namespace\":\"monitoring\"},\"annotations\":{\"summary\":\"Test of the $severity route\"}}]"
+  curl -sS -o /dev/null -w "$severity: %{http_code}\n" -X POST http://localhost:9093/api/v2/alerts \
+    -H 'Content-Type: application/json' \
+    -d "[{\"labels\":{\"alertname\":\"TestAlert-$severity\",\"severity\":\"$severity\",\"namespace\":\"monitoring\"},\"annotations\":{\"summary\":\"Test of the $severity route\"}}]"
 done
+kill %1
 ```
 
 The critical one arrives in Telegram within a minute (`group_wait` is 30 seconds), the warning
