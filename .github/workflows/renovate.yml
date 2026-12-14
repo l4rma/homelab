@@ -53,7 +53,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           # Renovate's own image (ghcr.io/renovatebot/renovate), updated by Renovate.
-          renovate-version: 45.30.7
+          renovate-version: 45.35.0
         env:
           RENOVATE_REPOSITORIES: l4rma/homelab
           RENOVATE_ONBOARDING: 'false'
