@@ -98,6 +98,14 @@
       enabled: false,
     },
     {
+      // apiVersion updates (Alert, Provider, ...): Renovate does not know which API versions
+      // the cluster serves. Flux 2.7 has no notification.toolkit.fluxcd.io/v1, and the bump
+      // broke the infrastructure Kustomization (#189, #190). Change apiVersions by hand,
+      // together with the Flux or Kubernetes upgrade that adds them.
+      matchDatasources: ['kubernetes-api'],
+      enabled: false,
+    },
+    {
       // Server and machine learning must run the same version
       matchPackageNames: ['ghcr.io/immich-app/**'],
       groupName: 'Immich',
