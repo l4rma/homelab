@@ -28,7 +28,7 @@ spec:
         # share the network namespace, so gluetun's firewall is the kill switch: no VPN, no traffic.
         - name: gluetun
           # Pinned by digest, because the running build came from :latest.
-          image: docker.io/qmcgaw/gluetun@sha256:d99e1a5a281175aeaa53cf611f9bca232637943a2d98fccb9ba1d424918cd99c
+          image: docker.io/qmcgaw/gluetun@sha256:2733bb22b27e3efa7a9f2cef9057ec12791b8b225793fcd3dbfd0508404dfc25
           restartPolicy: Always
           env:
             - name: TZ

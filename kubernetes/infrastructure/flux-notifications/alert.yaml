@@ -1,6 +1,6 @@
 # Sends the events of all Kustomizations (flux-system, infrastructure, apps) to GitHub.
 # Each gets its own status on the commit, named kustomization/<name>/<id>.
-apiVersion: notification.toolkit.fluxcd.io/v1
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
 kind: Alert
 metadata:
   name: github-status
