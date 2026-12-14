@@ -82,7 +82,7 @@ not run.
 |---|---|
 | `docs.yml` | Builds the docs website with Hugo on pull requests that change `docs/` or `hugo/`, and publishes it to GitHub Pages from `main` ([hugo/README.md](../../hugo/README.md), [ADR 0015](../decisions/0015-hugo-for-the-docs-website.md)) |
 | `labels.yml` | Syncs labels from `.github/labels.yml` (dry run on pull requests) |
-| `renovate.yml` | Runs Renovate every morning, by hand, and when a box in the Dependency Dashboard is ticked ([dependencies.md](../operations/dependencies.md), [Renovate's GitHub App](#renovates-github-app)) |
+| `renovate.yml` | Runs Renovate every 3 hours, by hand, and when a box in the Dependency Dashboard is ticked ([dependencies.md](../operations/dependencies.md), [Renovate's GitHub App](#renovates-github-app)) |
 | `pr-labeler.yml` | Adds `area/*` labels to pull requests. Uses `pull_request`, not `pull_request_target`, so code from forks never runs with write access |
 | `lint.yml` | The required checks: `pre-commit` and `kubernetes` (below) |
 | `scorecard.yml` | [OpenSSF Scorecard](https://scorecard.dev/) grades the repository's security practices (branch protection, pinned actions, token permissions, ...) weekly and after each merge. Results under Security → Code scanning and in the README badge. Some checks cannot pass in a one-person repository (Code-Review, Contributors, Fuzzing) |

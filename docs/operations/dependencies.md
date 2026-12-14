@@ -9,9 +9,11 @@ own GitHub App, `larma-homelab-renovate`, so its pull requests and commits show 
 
 ## How it runs
 
-- **Every morning** at about 05:17 Oslo time (04:17 UTC). Pull requests are only opened in
-  the Monday and Thursday windows (below); on the other days a run only updates the
-  Dependency Dashboard.
+- **Every 3 hours**, at 17 minutes past (00:17, 03:17, ... UTC). Pull requests are only
+  opened in the Monday and Thursday windows (below); on the other days a run only updates
+  the Dependency Dashboard. GitHub starts scheduled runs late, here 8 to 15 hours (the
+  04:17 run on 13 December started at 19:10), so a single run a day missed the morning
+  window. Several runs a day make sure some of them land on Monday and Thursday.
 - **When a box in the Dependency Dashboard is ticked**: the edit starts a run within a few
   minutes. Renovate's own edits to the dashboard do not.
 - **By hand**: Actions → renovate → Run workflow. Also the way to test a change to
@@ -47,8 +49,8 @@ Not in Git, so not seen by Renovate: Proxmox, TrueNAS, the node OS, Kubernetes i
   kept up to date by Renovate) lists every dependency, what is waiting, and what needs
   approval. The waiting updates have checkboxes: click one, and Renovate opens that pull
   request within a few minutes, without waiting for the schedule or the approval.
-- **Monday and Thursday mornings:** pull requests are opened between 00:00 and 10:00 on
-  Monday and Thursday (Oslo time). Fixes for vulnerabilities that GitHub reports (Dependabot
+- **Mondays and Thursdays:** pull requests are opened by any run on Monday or Thursday (Oslo
+  time). Fixes for vulnerabilities that GitHub reports (Dependabot
   alerts, here mostly for actions) skip the schedule and are opened at once.
 - **14 days old:** a version is only proposed when it has been out for 14 days, because most
   broken or hijacked releases are found within days (the same rule as for actions and hooks).
@@ -64,8 +66,8 @@ Not in Git, so not seen by Renovate: Proxmox, TrueNAS, the node OS, Kubernetes i
   up to 10 open Renovate pull requests in all (Renovate's default). The rest show up in the
   dashboard and are opened in a later window, as open ones are merged or closed. So the
   Monday batch merged by Thursday means a new batch on Thursday. Renovate's default of 2 new
-  pull requests an hour is turned off (`prHourlyLimit: 0`), because with one run a day it
-  would mean 2 per window.
+  pull requests an hour is turned off (`prHourlyLimit: 0`), so the first run of the day
+  opens them all.
 - **No automerge.** Merging to `main` deploys to the cluster, so a human merges every update.
 
 ## Reviewing a Renovate pull request
