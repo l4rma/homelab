@@ -50,9 +50,10 @@ System, Advanced Settings, Cron Jobs, Add:
   umask 077 && cd /data && d=/mnt/Firelink/Catacombs/backups/truenas && f=truenas-config-$(date -I).tar && tar -cf "$d/.tmp-$f" freenas-v1.db pwenc_secret && mv "$d/.tmp-$f" "$d/$f" && find "$d" -name 'truenas-config-*.tar' -mtime +89 -delete && curl -fsS -m 10 -o /dev/null 'http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK'
   ```
 
-  The last part tells Uptime Kuma the backup ran (see
-  [Alerts when a backup stops](#alerts-when-a-backup-stops)). Put the real push URL in place of
-  `<token>` in the UI, not here: anyone with it can report a backup that did not happen.
+  The last part pings Uptime Kuma, only when everything before it worked (see
+  [Set up the Uptime Kuma monitors](#set-up-the-uptime-kuma-monitors-once)). `<token>` is
+  replaced with the real token in the TrueNAS UI, never in Git: anyone with it can report a
+  backup that did not happen.
 
 - Run As User: `root`
 - Schedule: daily, 03:45
@@ -350,18 +351,53 @@ one). After fixing the cause, delete it: `kubectl delete job -n <namespace> <job
 
 ### Set up the Uptime Kuma monitors (once)
 
-They live in Uptime Kuma's database, not in Git. In Uptime Kuma
-(`https://uptime-kuma.magelssen.io`), Add New Monitor:
+The monitors live in Uptime Kuma's database, not in Git. Both notify through a Telegram
+notification in Uptime Kuma (Settings → Notifications), with the same bot token and chat id as
+Alertmanager (in SSM, see [Alerting](alerting.md)).
 
-- **TrueNAS config backup**: type Push, friendly name `TrueNAS config backup`, heartbeat interval
-  `90000` seconds (25 hours), retries `0`, notification Telegram. Copy the push URL, then add it
-  to the end of the TrueNAS cron command ([Set up the cron job](#set-up-the-cron-job-once)) with
-  the LXC's IP, not the hostname: `http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK`.
-  It does not depend on the cluster that way. Click **Run Now** on the cron job: the monitor turns
-  green.
-- **rest-server**: type HTTP(s), URL `https://restic.magelssen.io/`, interval 300 seconds,
-  accepted status codes `401` (every path needs a login, so 401 means it answers), notification
-  Telegram.
+**TrueNAS config backup** (a push monitor: Uptime Kuma waits for a ping, and alerts when none
+comes in 25 hours):
+
+1. In Uptime Kuma (`https://uptime-kuma.magelssen.io`), Add New Monitor:
+   - Monitor Type: `Push`
+   - Friendly Name: `TrueNAS config backup`
+   - Heartbeat Interval: `90000` (seconds, 25 hours)
+   - Retries: `0`
+   - Notifications: Telegram
+2. Uptime Kuma shows a push URL like
+   `https://uptime-kuma.magelssen.io/api/push/AbC123xYz?status=up&msg=OK&ping=`. Take **only the
+   token**, the part between `/api/push/` and `?` (`AbC123xYz` here). Save the monitor.
+3. On TrueNAS, System → Advanced Settings → Cron Jobs, edit the config backup job. At the end of
+   the command, after `-delete`, there is
+   `&& curl -fsS -m 10 -o /dev/null 'http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK'`
+   (add it if it is missing). Put the token in place of `<token>`, and keep exactly one `?` in
+   the URL. The address is the LXC's IP and port, not `uptime-kuma.magelssen.io`, which goes
+   through the cluster: the ping must work when the cluster is down. Save.
+4. Click **Run Now** on the cron job. The monitor turns green within seconds.
+
+If it stays grey, test the ping in the TrueNAS shell (System → Shell). Cron errors are not shown
+anywhere until TrueNAS email is set up (#132).
+
+```sh
+curl -v -m 10 'http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK'
+```
+
+- `{"ok":true}`: the ping works, so the cron command is wrong. Check the end of it.
+- `{"ok":false,"msg":"Monitor not found or not active."}`: wrong token, or the monitor is not
+  saved or is paused.
+- `Connection timed out` or `Failed to connect`: VLAN 10 cannot reach `192.168.20.10:3001`
+  (a firewall rule in Omada).
+
+**rest-server** (an HTTP monitor), Add New Monitor:
+
+- Monitor Type: `HTTP(s)`
+- Friendly Name: `rest-server`
+- URL: `https://restic.magelssen.io/`
+- Heartbeat Interval: `300`
+- Advanced → Accepted Status Codes: only `401`. Every path needs a login, so 401 means it answers.
+- Notifications: Telegram
+
+It turns green right after saving.
 
 ### Test the alerts
 
