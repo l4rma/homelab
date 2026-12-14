@@ -25,6 +25,7 @@ table says *what* is used; these files say *why*, and what was rejected. The for
 | [0016](0016-nextcloud-in-kubernetes.md) | Nextcloud in Kubernetes with the Helm chart, user files on NFS | Accepted |
 | [0017](0017-renovate-from-github-actions.md) | Renovate runs from GitHub Actions as our own GitHub App, not the hosted Mend app | Accepted |
 | [0018](0018-local-path-backups-with-cronjobs.md) | local-path volumes backed up by a CronJob per app with a shared script, not Velero, VolSync or k8up | Accepted |
+| [0019](0019-backup-alerts-from-prometheus-and-uptime-kuma.md) | Backup alerts from a Prometheus rule for the CronJobs, Uptime Kuma push for the TrueNAS cron job | Accepted |
 
 0001 to 0006 were written down after the fact, in November 2026.
 

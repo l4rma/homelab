@@ -21,6 +21,8 @@ message. A message is sent again when the alert resolves. A `critical` alert sil
   values from SSM, so the routing is in Git but the token, the password, the chat id and the
   mail address are not. The HelmRelease points Alertmanager at that Secret
   (`alertmanagerSpec.configSecret`).
+- `backup-prometheusrule.yaml`: our own rule, `BackupJobMissed` (see
+  [Backups](backups.md#alerts-when-a-backup-stops)). The other rules are the chart's defaults.
 - `alertmanager-templates-configmap.yaml`: the Telegram message (what fired, in which
   namespace, pod or node, since when, and a link to the runbook). Mail uses Alertmanager's
   default HTML. Times are in UTC.

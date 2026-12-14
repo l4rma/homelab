@@ -47,8 +47,12 @@ System, Advanced Settings, Cron Jobs, Add:
 - Command (one line, without `%`, which cron treats as a line break):
 
   ```sh
-  umask 077 && cd /data && d=/mnt/Firelink/Catacombs/backups/truenas && f=truenas-config-$(date -I).tar && tar -cf "$d/.tmp-$f" freenas-v1.db pwenc_secret && mv "$d/.tmp-$f" "$d/$f" && find "$d" -name 'truenas-config-*.tar' -mtime +89 -delete
+  umask 077 && cd /data && d=/mnt/Firelink/Catacombs/backups/truenas && f=truenas-config-$(date -I).tar && tar -cf "$d/.tmp-$f" freenas-v1.db pwenc_secret && mv "$d/.tmp-$f" "$d/$f" && find "$d" -name 'truenas-config-*.tar' -mtime +89 -delete && curl -fsS -m 10 -o /dev/null 'http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK'
   ```
+
+  The last part tells Uptime Kuma the backup ran (see
+  [Alerts when a backup stops](#alerts-when-a-backup-stops)). Put the real push URL in place of
+  `<token>` in the UI, not here: anyone with it can report a backup that did not happen.
 
 - Run As User: `root`
 - Schedule: daily, 03:45
@@ -324,6 +328,48 @@ restic mount /mnt/restic                             # browse all snapshots as f
 ```
 
 A new or reinstalled laptop needs only the two passwords and the repository URL.
+
+## Alerts when a backup stops
+
+A backup that fails, or silently stops running, is reported
+([ADR 0019](../decisions/0019-backup-alerts-from-prometheus-and-uptime-kuma.md)):
+
+| Backup | Watched by | Alert | Goes to |
+|---|---|---|---|
+| Every CronJob named `*-backup` (etcd and the apps) | Prometheus | `KubeJobFailed`: a job failed | Gmail |
+| Every CronJob named `*-backup` | Prometheus | `BackupJobMissed`: no successful run in 26 hours (also when the CronJob is suspended) | Gmail |
+| TrueNAS config (cron job on TrueNAS) | Uptime Kuma push monitor | no push in 25 hours | Telegram |
+| rest-server (`restic.magelssen.io`) | Uptime Kuma HTTP monitor, and the Kubernetes alerts | not reachable | Telegram |
+
+A new app backup is covered by its name alone: call the CronJob `<app>-backup`. A CronJob that
+is deleted is no longer watched; that only happens through Git, so it is on purpose. The rule
+is `kubernetes/infrastructure/kube-prometheus-stack/backup-prometheusrule.yaml`.
+
+`KubeJobFailed` keeps firing while the failed job exists (the CronJob keeps the last failed
+one). After fixing the cause, delete it: `kubectl delete job -n <namespace> <job>`.
+
+### Set up the Uptime Kuma monitors (once)
+
+They live in Uptime Kuma's database, not in Git. In Uptime Kuma
+(`https://uptime-kuma.magelssen.io`), Add New Monitor:
+
+- **TrueNAS config backup**: type Push, friendly name `TrueNAS config backup`, heartbeat interval
+  `90000` seconds (25 hours), retries `0`, notification Telegram. Copy the push URL, then add it
+  to the end of the TrueNAS cron command ([Set up the cron job](#set-up-the-cron-job-once)) with
+  the LXC's IP, not the hostname: `http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK`.
+  It does not depend on the cluster that way. Click **Run Now** on the cron job: the monitor turns
+  green.
+- **rest-server**: type HTTP(s), URL `https://restic.magelssen.io/`, interval 300 seconds,
+  accepted status codes `401` (every path needs a login, so 401 means it answers), notification
+  Telegram.
+
+### Test the alerts
+
+- `BackupJobMissed`: in Grafana's Explore (or Prometheus), run the expression from the rule
+  without `> 26 * 3600`. It lists every backup CronJob with the seconds since its last
+  successful run, all below 93600 (26 hours) when all is well.
+- The push monitor: disable the TrueNAS cron job, or change the token in the command to a
+  wrong one, and wait 25 hours. Or lower the heartbeat interval to 60 seconds for a minute.
 
 ## Not backed up on purpose
 
