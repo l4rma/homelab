@@ -1,0 +1,26 @@
+# Uptime Kuma (LXC 101 on Proxmox) watches the cluster from outside, and gets the Watchdog
+# heartbeat. This rule watches Uptime Kuma back: critical, so Telegram (#130, ADR 0011).
+# The scrape is in uptime-kuma-scrapeconfig.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: uptime-kuma
+  namespace: monitoring
+spec:
+  groups:
+    - name: uptime-kuma
+      rules:
+        - alert: UptimeKumaDown
+          # absent(): also fires if the scrape is gone from Prometheus' config.
+          expr: up{job="uptime-kuma"} == 0 or absent(up{job="uptime-kuma"})
+          for: 5m
+          labels:
+            severity: critical
+            namespace: monitoring
+          annotations:
+            summary: Prometheus cannot scrape Uptime Kuma at 192.168.20.10:3001
+            description: >-
+              Uptime Kuma (LXC 101 on Proxmox) is down, or its /metrics refuses the API key. While
+              it is down nothing outside the cluster watches the services, and the Watchdog
+              heartbeat has no receiver.
+            runbook_url: https://docs.magelssen.io/services/uptime-kuma/#watchdog-heartbeat-and-metrics

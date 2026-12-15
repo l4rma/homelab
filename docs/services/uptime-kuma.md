@@ -133,6 +133,48 @@ systemctl start uptime-kuma
 
 Update [versions.md](../operations/versions.md) in the same PR as any doc change, or on its own.
 
+## Watchdog heartbeat and metrics
+
+Uptime Kuma and the cluster's alerting watch each other
+([Alerting](../operations/alerting.md#who-watches-the-alerting), #130):
+
+- Alertmanager sends its always-firing `Watchdog` alert every 2 minutes to a push monitor
+  here. No push for 10 minutes means Alertmanager, Prometheus or the cluster is down.
+- Prometheus scrapes `http://192.168.20.10:3001/metrics` with an API key. `UptimeKumaDown`
+  (critical, Telegram) fires when that fails for 5 minutes.
+
+Both use the LXC's IP, not `uptime-kuma.magelssen.io`, which goes through Envoy in the cluster.
+
+### Set it up (once)
+
+1. **Push monitor:** Add New Monitor, type Push, name `Alertmanager watchdog`, heartbeat
+   interval `600`, retries `0`, the Telegram notification on. Save, and from the push URL it
+   shows keep only the token (the part after `/api/push/`, before any `?`).
+2. **API key:** Settings, API Keys, Add API Key, name `prometheus`, no expiry. It is shown once.
+3. **SSM** (SecureString, in the AWS Console, [secrets.md](../cluster/secrets.md#adding-a-secret)):
+   - `/homelab/monitoring/uptime-kuma-watchdog-url`:
+     `http://192.168.20.10:3001/api/push/<token>?status=up&msg=OK`
+   - `/homelab/monitoring/uptime-kuma-api-key`: the API key.
+4. Only then merge a change that needs them: a missing parameter keeps the `infrastructure`
+   Kustomization from being Ready.
+
+### Check and test
+
+```sh
+kubectl -n monitoring get externalsecret alertmanager-config uptime-kuma-metrics   # SecretSynced
+kubectl get --raw '/api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=up%7Bjob%3D%22uptime-kuma%22%7D'
+```
+
+The query should give the value `1`. The push monitor turns green within a few minutes.
+
+- **Heartbeat:** set a wrong token in `/homelab/monitoring/uptime-kuma-watchdog-url`. External
+  Secrets picks it up within an hour (`refreshInterval`), Alertmanager reloads, and 10 minutes
+  later Uptime Kuma sends to Telegram. Put the right URL back.
+- **Uptime Kuma down:** in the LXC, `systemctl stop uptime-kuma` for 6 minutes. Prometheus marks
+  the target down after its next scrape, and `UptimeKumaDown` arrives in Telegram 5 minutes
+  later. Then `systemctl start uptime-kuma`. The push monitor may report a missed heartbeat when
+  it comes back up.
+
 ## Monitors
 
 - No Ping monitors: the service user cannot open ICMP sockets in the unprivileged LXC.

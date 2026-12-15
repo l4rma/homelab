@@ -8,21 +8,39 @@ cluster (kube-prometheus-stack, `kubernetes/infrastructure/kube-prometheus-stack
 |---|---|---|
 | `critical` | Telegram | every 4 hours |
 | `warning` | Gmail | every 24 hours |
-| `info`, `none`, `Watchdog` | nowhere | |
+| `info`, `none` | nowhere | |
+| `Watchdog` (always fires) | Uptime Kuma's push monitor, as a heartbeat | every 2 minutes |
 
 Alerts are grouped by alert name and namespace, so ten crashlooping pods in one namespace are one
 message. A message is sent again when the alert resolves. A `critical` alert silences the
 `warning` with the same name in the same namespace.
 
+## Who watches the alerting
+
+Alerts come from inside the cluster, so they cannot report that the cluster, Prometheus or
+Alertmanager is down. Uptime Kuma, in an LXC on Proxmox, covers that, and the two watch each
+other ([ADR 0011](../decisions/0011-alerting-with-alertmanager-and-telegram.md), #130):
+
+- **Heartbeat:** the chart's `Watchdog` alert always fires. Alertmanager sends it every 2
+  minutes to the push monitor `Alertmanager watchdog` in Uptime Kuma. When nothing has arrived
+  for 10 minutes, Uptime Kuma sends to Telegram: Alertmanager, Prometheus, the cluster or the
+  network from the cluster is down.
+- **The other way:** Prometheus scrapes Uptime Kuma's `/metrics` every minute.
+  `UptimeKumaDown` (critical, Telegram) fires when that fails for 5 minutes.
+
+Setup and tests: [Uptime Kuma](../services/uptime-kuma.md#watchdog-heartbeat-and-metrics).
+
 ## Where the configuration is
 
 - `alertmanager-externalsecret.yaml`: the whole `alertmanager.yaml` (routes, receivers,
-  inhibit rules). External Secrets renders it into the Secret `alertmanager-config` with four
-  values from SSM, so the routing is in Git but the token, the password, the chat id and the
-  mail address are not. The HelmRelease points Alertmanager at that Secret
+  inhibit rules). External Secrets renders it into the Secret `alertmanager-config` with five
+  values from SSM, so the routing is in Git but the token, the password, the chat id, the
+  mail address and the heartbeat's push URL are not. The HelmRelease points Alertmanager at that Secret
   (`alertmanagerSpec.configSecret`).
 - `backup-prometheusrule.yaml`: our own rule, `BackupJobMissed` (see
-  [Backups](backups.md#alerts-when-a-backup-stops)). The other rules are the chart's defaults.
+  [Backups](backups.md#alerts-when-a-backup-stops)).
+- `uptime-kuma-scrapeconfig.yaml` and `uptime-kuma-prometheusrule.yaml`: the scrape of Uptime
+  Kuma and `UptimeKumaDown`. The other rules are the chart's defaults.
 - `alertmanager-templates-configmap.yaml`: the Telegram message (what fired, in which
   namespace, pod or node, since when, and a link to the runbook). Mail uses Alertmanager's
   default HTML. Times are in UTC.
@@ -33,6 +51,8 @@ message. A message is sent again when the alert resolves. A `critical` alert sil
 | `/homelab/monitoring/telegram-chat-id` | The chat the bot writes to (a number) |
 | `/homelab/monitoring/gmail-address` | The Gmail account that sends and receives |
 | `/homelab/monitoring/gmail-app-password` | An app password for that account |
+| `/homelab/monitoring/uptime-kuma-watchdog-url` | The push URL of the `Alertmanager watchdog` monitor (holds its token) |
+| `/homelab/monitoring/uptime-kuma-api-key` | An Uptime Kuma API key, for Prometheus to read `/metrics` |
 
 ## Set up the receivers (once)
 
@@ -45,7 +65,7 @@ message. A message is sent again when the alert resolves. A `critical` alert sil
 
 2. **Gmail app password:** turn on 2-Step Verification for the Google account, then create an
    app password at <https://myaccount.google.com/apppasswords> (name it `alertmanager`).
-3. Store the four values in SSM as SecureStrings, in the AWS Console
+3. Store the values in SSM as SecureStrings, in the AWS Console
    ([secrets.md](../cluster/secrets.md#adding-a-secret)), so they stay out of the shell history.
 4. Only then merge a change that adds or renames them: the ExternalSecret is part of the
    `infrastructure` Kustomization, which is not Ready (and holds back `apps`) while a
