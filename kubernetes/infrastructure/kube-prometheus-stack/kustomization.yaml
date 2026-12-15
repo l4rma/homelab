@@ -7,3 +7,5 @@ resources:
   - alertmanager-externalsecret.yaml
   - alertmanager-templates-configmap.yaml
   - backup-prometheusrule.yaml
+  - uptime-kuma-scrapeconfig.yaml
+  - uptime-kuma-prometheusrule.yaml

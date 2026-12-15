@@ -90,7 +90,9 @@ one and includes every subdirectory, so a new directory with its own
   `alertmanager-config`, rendered by an ExternalSecret from SSM (`useExistingSecret` +
   `configSecret`): `critical` to Telegram, `warning` to Gmail. Message templates in the ConfigMap
   `alertmanager-templates`. Own rules: `backup-prometheusrule.yaml` (`BackupJobMissed`, for
-  every CronJob named `*-backup`). Details: `docs/operations/alerting.md`. etcd, controller-manager, scheduler and
+  every CronJob named `*-backup`) and `uptime-kuma-prometheusrule.yaml` (`UptimeKumaDown`).
+  Watchdog goes as a heartbeat to an Uptime Kuma push monitor, and Prometheus scrapes Uptime
+  Kuma (`uptime-kuma-scrapeconfig.yaml`, API key from SSM). Details: `docs/operations/alerting.md`. etcd, controller-manager, scheduler and
   kube-proxy are not scraped (kubeadm binds them to 127.0.0.1)
 - **metrics-server** 3.14.0 (app 0.9.0): in `kube-system`, `--kubelet-insecure-tls`. Gives
   `kubectl top`

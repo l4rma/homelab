@@ -1,0 +1,47 @@
+# Prometheus scrapes Uptime Kuma in its LXC, so a dead Uptime Kuma is noticed too: the other
+# half of the Watchdog heartbeat (alertmanager-externalsecret.yaml). Each side notices when the
+# other is down (ADR 0011, #130). The alert is UptimeKumaDown in uptime-kuma-prometheusrule.yaml.
+#
+# /metrics needs an API key (Uptime Kuma, Settings -> API Keys). Uptime Kuma takes it as the
+# basic auth password and ignores the username.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: uptime-kuma-metrics
+  namespace: monitoring
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: uptime-kuma-metrics
+    template:
+      data:
+        username: prometheus
+        password: '{{ .apiKey }}'
+  data:
+    - secretKey: apiKey
+      remoteRef:
+        key: /homelab/monitoring/uptime-kuma-api-key
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: uptime-kuma
+  namespace: monitoring
+spec:
+  jobName: uptime-kuma
+  scheme: HTTP
+  metricsPath: /metrics
+  scrapeInterval: 1m
+  basicAuth:
+    username:
+      name: uptime-kuma-metrics
+      key: username
+    password:
+      name: uptime-kuma-metrics
+      key: password
+  staticConfigs:
+    - targets:
+        - 192.168.20.10:3001
