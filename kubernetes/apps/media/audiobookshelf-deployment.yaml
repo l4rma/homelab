@@ -24,7 +24,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: audiobookshelf
-          image: ghcr.io/advplyr/audiobookshelf:2.37.2
+          image: ghcr.io/advplyr/audiobookshelf:2.39.0
           env:
             # The default port 80 is privileged, and the container does not run as root.
             - name: PORT
