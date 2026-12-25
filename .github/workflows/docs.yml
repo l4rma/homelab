@@ -28,7 +28,7 @@ concurrency:
 
 env:
   # Updated by Renovate (.github/renovate.json5)
-  HUGO_VERSION: 0.170.1
+  HUGO_VERSION: 0.172.1
 
 jobs:
   build:
